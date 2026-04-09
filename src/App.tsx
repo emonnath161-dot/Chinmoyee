@@ -38,11 +38,17 @@ const ROLES: Role[] = [
 
 const isAdmin = (role?: string) => {
   if (!role) return false;
-  const adminRoles = [
-    'ম্যানেজার🤵‍♂️', 'Manager🤵‍♂️', 
-    'উকুলেলে বাদক🪕', 'Ukulele🪕', 'Ukulele🎸', 'উকুলেলে বাদক🎸'
-  ];
-  return adminRoles.includes(role);
+  const r = role.toLowerCase().trim();
+  return (
+    r.includes('ম্যানেজার') || 
+    r.includes('manager') || 
+    r.includes('উকুলেলে') || 
+    r.includes('ukulele') ||
+    r.includes('ইউ কে এল এ') ||
+    r.includes('ukla') ||
+    r.includes('🪕') ||
+    r.includes('🎸')
+  );
 };
 
 const ADMIN_PASSWORD = '12345';
@@ -50,12 +56,12 @@ const ADMIN_PASSWORD = '12345';
 // --- Components ---
 
 const Button = ({ children, onClick, className = '', variant = 'primary', type = 'button', disabled = false }: any) => {
-  const base = "px-4 py-2 rounded-lg font-medium transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none";
+  const base = "px-4 py-2 rounded-lg font-medium transition-all active:scale-95 disabled:opacity-50 disabled:pointer-events-none shadow-sm";
   const variants: any = {
-    primary: "bg-blue-600 text-white hover:bg-blue-700",
+    primary: "bg-blue-600 text-white hover:bg-blue-700 shadow-blue-500/20",
     secondary: "bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700",
-    danger: "bg-red-500 text-white hover:bg-red-600",
-    ghost: "bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800"
+    danger: "bg-red-500 text-white hover:bg-red-600 shadow-red-500/20",
+    ghost: "bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 shadow-none"
   };
   return (
     <button type={type} onClick={onClick} disabled={disabled} className={`${base} ${variants[variant]} ${className}`}>
@@ -106,11 +112,12 @@ export default function App() {
   const [userPayments, setUserPayments] = useState<Payment[]>([]);
 
   useEffect(() => {
+    const root = window.document.documentElement;
     if (isDarkMode) {
-      document.documentElement.classList.add('dark');
+      root.classList.add('dark');
       localStorage.setItem('theme', 'dark');
     } else {
-      document.documentElement.classList.remove('dark');
+      root.classList.remove('dark');
       localStorage.setItem('theme', 'light');
     }
   }, [isDarkMode]);
@@ -190,7 +197,7 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white dark:bg-slate-950">
+      <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-600"></div>
       </div>
     );
@@ -198,7 +205,7 @@ export default function App() {
 
   if (!isSupabaseConfigured) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-slate-50 dark:bg-slate-950 text-center">
+      <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center">
         <div className="w-20 h-20 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mb-6">
           <Database size={40} className="text-red-600" />
         </div>
@@ -221,7 +228,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen pb-20 bg-slate-50 dark:bg-slate-950">
+    <div className="min-h-screen pb-20">
       <Header 
         isDarkMode={isDarkMode} 
         setIsDarkMode={setIsDarkMode} 
@@ -311,7 +318,7 @@ function AuthPage({ mode, setMode }: any) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-slate-50 dark:bg-slate-950">
+    <div className="min-h-screen flex flex-col items-center justify-center p-6">
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -377,18 +384,24 @@ function Header({ isDarkMode, setIsDarkMode, notifications, isAdmin, onAdminClic
   const [showNotifs, setShowNotifs] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3">
+    <header className="sticky top-0 z-50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-lg border-b border-slate-200 dark:border-slate-800 px-4 py-3 transition-colors duration-500">
       <div className="max-w-md mx-auto flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-            <span className="text-white font-bold text-xs">BH</span>
+          <div className="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20">
+            <span className="text-white font-bold text-sm">BH</span>
           </div>
-          <span className="font-bold text-lg tracking-tight">Band Harmony</span>
+          <span className="font-bold text-xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-slate-400">
+            Band Harmony
+          </span>
         </div>
 
-        <div className="flex items-center gap-3">
-          <button onClick={() => setIsDarkMode(!isDarkMode)} className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-            {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
+        <div className="flex items-center gap-2">
+          <button 
+            onClick={() => setIsDarkMode(!isDarkMode)} 
+            className="p-2.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all active:scale-90"
+            title={isDarkMode ? "Light Mode" : "Dark Mode"}
+          >
+            {isDarkMode ? <Sun size={18} className="text-yellow-400" /> : <Moon size={18} className="text-blue-600" />}
           </button>
           
           <div className="relative">
@@ -485,12 +498,12 @@ function HomePage({ profile, sliderImages, programs, practiceSchedule, members }
 
       {/* Stats Card */}
       <div className="grid grid-cols-1 gap-4">
-        <div className="bg-gradient-to-br from-blue-600 to-indigo-700 p-6 rounded-2xl text-white shadow-xl flex items-center justify-between">
-          <div>
+        <div className="bg-gradient-to-br from-blue-600 to-indigo-700 p-6 rounded-2xl text-white shadow-xl shadow-blue-500/20 flex items-center justify-between overflow-hidden relative">
+          <div className="relative z-10">
             <p className="text-blue-100 text-sm font-medium">সম্পন্ন প্রোগ্রাম সংখ্যা</p>
             <h2 className="text-4xl font-bold mt-1">{finishedProgramsCount}</h2>
           </div>
-          <CheckCircle2 size={48} className="opacity-20" />
+          <CheckCircle2 size={80} className="absolute -right-4 -bottom-4 opacity-10 rotate-12" />
         </div>
       </div>
 
@@ -548,8 +561,10 @@ function HomePage({ profile, sliderImages, programs, practiceSchedule, members }
 
       {/* Band Members Slider */}
       <section className="mb-4 overflow-hidden">
-        <h3 className="text-lg font-bold mb-3">ব্যান্ড মেম্বার</h3>
-        <div className="relative h-48">
+        <h3 className="text-lg font-bold mb-3 flex items-center gap-2">
+          <User size={20} className="text-blue-600" /> ব্যান্ড মেম্বার
+        </h3>
+        <div className="relative h-64">
           <AnimatePresence mode="wait">
             {members.length > 0 && (
               <motion.div 
@@ -559,19 +574,31 @@ function HomePage({ profile, sliderImages, programs, practiceSchedule, members }
                 exit={{ opacity: 0, x: -50 }}
                 className="absolute inset-0 flex justify-center"
               >
-                <div className="w-full max-w-[200px] bg-white dark:bg-slate-900 p-4 rounded-2xl shadow-md border border-slate-100 dark:border-slate-800 flex flex-col items-center text-center gap-2">
-                  <img 
-                    src={members[memberIndex].avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${members[memberIndex].full_name}`} 
-                    className="w-20 h-20 rounded-full object-cover border-2 border-blue-500"
-                    referrerPolicy="no-referrer"
-                  />
-                  <div>
-                    <p className="font-bold text-sm truncate w-32">{members[memberIndex].full_name}</p>
-                    <p className="text-[10px] text-blue-600 dark:text-blue-400 font-medium">{members[memberIndex].role}</p>
-                    <p className="text-[10px] text-red-500 font-bold mt-1">Blood: {members[memberIndex].blood_group}</p>
+                <div className="w-full max-w-[240px] bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-lg border border-slate-100 dark:border-slate-800 flex flex-col items-center text-center gap-3">
+                  <div className="relative">
+                    <img 
+                      src={members[memberIndex].avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${members[memberIndex].full_name}`} 
+                      className="w-24 h-24 rounded-full object-cover border-4 border-blue-500 shadow-md"
+                      referrerPolicy="no-referrer"
+                    />
+                    <div className="absolute -bottom-2 -right-2 bg-blue-600 text-white p-1.5 rounded-full shadow-lg">
+                      <CheckCircle2 size={14} />
+                    </div>
                   </div>
-                  <a href={`tel:${members[memberIndex].phone}`} className="mt-1 p-2 bg-slate-100 dark:bg-slate-800 rounded-full text-blue-600">
-                    <Phone size={14} />
+                  <div className="flex flex-col gap-1">
+                    <p className="font-bold text-base text-slate-800 dark:text-white truncate w-40">{members[memberIndex].full_name}</p>
+                    <p className="text-xs text-blue-600 dark:text-blue-400 font-semibold">{members[memberIndex].role}</p>
+                    <div className="flex items-center justify-center gap-2 mt-1">
+                      <span className="text-[10px] bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 px-2 py-0.5 rounded-full font-bold">
+                        Blood: {members[memberIndex].blood_group}
+                      </span>
+                    </div>
+                  </div>
+                  <a 
+                    href={`tel:${members[memberIndex].phone}`} 
+                    className="mt-2 w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-xl text-sm font-bold transition-colors shadow-md"
+                  >
+                    <Phone size={16} /> কল করুন
                   </a>
                 </div>
               </motion.div>
@@ -595,30 +622,30 @@ function SchedulePage({ programs }: any) {
         <div 
           key={p.id} 
           className={`p-5 rounded-2xl shadow-md border-l-8 transition-all ${
-            p.status === 'finished' ? 'bg-green-50 dark:bg-green-900/20 border-green-500' :
-            p.status === 'canceled' ? 'bg-red-50 dark:bg-red-900/20 border-red-500' :
-            'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-500'
+            p.status === 'finished' ? 'bg-green-50 dark:bg-green-900/40 border-green-500' :
+            p.status === 'canceled' ? 'bg-red-50 dark:bg-red-900/40 border-red-500' :
+            'bg-yellow-50 dark:bg-yellow-900/40 border-yellow-500'
           }`}
         >
           <div className="flex justify-between items-start mb-3">
             <h3 className="font-bold text-lg">{p.name}</h3>
             <span className={`text-[10px] font-bold px-2 py-1 rounded-full uppercase ${
-              p.status === 'finished' ? 'bg-green-200 text-green-700' :
-              p.status === 'canceled' ? 'bg-red-200 text-red-700' :
-              'bg-yellow-200 text-yellow-700'
+              p.status === 'finished' ? 'bg-green-200 dark:bg-green-800 text-green-700 dark:text-green-100' :
+              p.status === 'canceled' ? 'bg-red-200 dark:bg-red-800 text-red-700 dark:text-red-100' :
+              'bg-yellow-200 dark:bg-yellow-800 text-yellow-700 dark:text-yellow-100'
             }`}>
               {p.status === 'finished' ? 'সম্পন্ন' : p.status === 'canceled' ? 'বাতিল' : 'চলমান'}
             </span>
           </div>
-          <div className="flex flex-col gap-2 text-sm text-slate-600 dark:text-slate-400">
-            <p className="flex items-center gap-2"><MapPin size={16} /> {p.location}</p>
-            <p className="flex items-center gap-2"><Calendar size={16} /> {p.date}</p>
-            <p className="flex items-center gap-2"><Clock size={16} /> {p.time}</p>
+          <div className="flex flex-col gap-2 text-sm text-slate-600 dark:text-slate-300">
+            <p className="flex items-center gap-2"><MapPin size={16} className="text-blue-500" /> {p.location}</p>
+            <p className="flex items-center gap-2"><Calendar size={16} className="text-blue-500" /> {p.date}</p>
+            <p className="flex items-center gap-2"><Clock size={16} className="text-blue-500" /> {p.time}</p>
           </div>
           <div className="mt-4 flex justify-end">
             <a 
               href={`tel:${p.emergency_contact}`}
-              className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-700 transition-colors"
+              className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-700 transition-colors shadow-md"
             >
               <Phone size={16} /> Emergency
             </a>
@@ -641,19 +668,23 @@ function PaymentsPage({ payments }: any) {
       animate={{ opacity: 1, x: 0 }}
       className="flex flex-col gap-4"
     >
-      <div className="bg-blue-600 p-6 rounded-2xl text-white shadow-lg mb-4">
-        <p className="text-blue-100 text-sm">মোট সম্মানী</p>
+      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-6 rounded-2xl text-white shadow-lg mb-4">
+        <p className="text-blue-100 text-sm font-medium">মোট সম্মানী</p>
         <h2 className="text-4xl font-bold">৳{total}</h2>
       </div>
 
-      <h3 className="font-bold text-lg">পেমেন্ট হিস্ট্রি</h3>
+      <h3 className="font-bold text-lg flex items-center gap-2">
+        <CreditCard size={20} className="text-blue-600" /> পেমেন্ট হিস্ট্রি
+      </h3>
       {payments.map((p: any) => (
-        <div key={p.id} className="bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 flex justify-between items-center">
-          <div>
-            <p className="font-bold">{p.program_name}</p>
-            <p className="text-xs text-slate-500">{p.date}</p>
+        <div key={p.id} className="bg-white dark:bg-slate-900 p-4 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 flex justify-between items-center transition-transform hover:scale-[1.02]">
+          <div className="flex flex-col gap-1">
+            <p className="font-bold text-slate-800 dark:text-slate-100">{p.program_name}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
+              <Calendar size={12} /> {p.date}
+            </p>
           </div>
-          <p className="font-bold text-green-600">+৳{p.amount}</p>
+          <p className="font-bold text-green-600 dark:text-green-400 text-lg">+৳{p.amount}</p>
         </div>
       ))}
       {payments.length === 0 && (
@@ -666,18 +697,31 @@ function PaymentsPage({ payments }: any) {
 function ProfilePage({ profile, onLogout, onUpdate, setView }: any) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !profile) return;
+    if (!file) return;
+
+    setSelectedFile(file);
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setPreviewUrl(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleImageSave = async () => {
+    if (!selectedFile || !profile) return;
 
     setUploading(true);
     try {
-      const fileExt = file.name.split('.').pop();
+      const fileExt = selectedFile.name.split('.').pop();
       const fileName = `${profile.id}-${Math.random()}.${fileExt}`;
       const { error: uploadError } = await supabase.storage
         .from('avatars')
-        .upload(fileName, file);
+        .upload(fileName, selectedFile);
 
       if (uploadError) throw uploadError;
 
@@ -686,7 +730,10 @@ function ProfilePage({ profile, onLogout, onUpdate, setView }: any) {
       const { error: updateError } = await supabase.from('profiles').update({ avatar_url: publicUrl }).eq('id', profile.id);
       if (updateError) throw updateError;
       
-      onUpdate(profile.id);
+      await onUpdate(profile.id);
+      setPreviewUrl(null);
+      setSelectedFile(null);
+      alert('প্রোফাইল ছবি সফলভাবে আপডেট হয়েছে!');
     } catch (err: any) {
       alert('ইমেজ আপলোড ব্যর্থ হয়েছে: ' + err.message);
     } finally {
@@ -701,9 +748,9 @@ function ProfilePage({ profile, onLogout, onUpdate, setView }: any) {
       className="flex flex-col items-center gap-6"
     >
       <div className="relative group">
-        <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-blue-600 shadow-xl bg-slate-200">
+        <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-blue-600 shadow-xl bg-slate-200 dark:bg-slate-800">
           <img 
-            src={profile?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${profile?.full_name}`} 
+            src={previewUrl || profile?.avatar_url || `https://api.dicebear.com/7.x/avataaars/svg?seed=${profile?.full_name}`} 
             className="w-full h-full object-cover"
             referrerPolicy="no-referrer"
           />
@@ -713,10 +760,29 @@ function ProfilePage({ profile, onLogout, onUpdate, setView }: any) {
           className="absolute bottom-0 right-0 p-2 bg-blue-600 text-white rounded-full shadow-lg hover:scale-110 transition-transform"
           disabled={uploading}
         >
-          {uploading ? <div className="w-4 h-4 border-2 border-white border-t-transparent animate-spin rounded-full"></div> : <Camera size={18} />}
+          <Camera size={18} />
         </button>
-        <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageUpload} />
+        <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageSelect} />
       </div>
+
+      {previewUrl && (
+        <div className="flex gap-2 w-full">
+          <Button 
+            onClick={handleImageSave} 
+            disabled={uploading} 
+            className="flex-1 bg-green-600 hover:bg-green-700"
+          >
+            {uploading ? 'সেভ হচ্ছে...' : 'ছবি সেভ করুন'}
+          </Button>
+          <Button 
+            variant="secondary" 
+            onClick={() => { setPreviewUrl(null); setSelectedFile(null); }} 
+            disabled={uploading}
+          >
+            বাতিল
+          </Button>
+        </div>
+      )}
 
       <div className="w-full flex flex-col gap-4">
         <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800">
@@ -961,21 +1027,28 @@ function AdminSlider({ refresh }: any) {
 
   const handleSave = async () => {
     setLoading(true);
-    // Delete existing
-    await supabase.from('slider_images').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-    
-    // Insert new slots
-    const toInsert = slots
-      .filter(url => url.trim() !== '')
-      .map((url, idx) => ({ url, order_index: idx }));
-    
-    if (toInsert.length > 0) {
-      await supabase.from('slider_images').insert(toInsert);
+    try {
+      // Delete all existing slider images
+      const { error: delError } = await supabase.from('slider_images').delete().not('id', 'is', null);
+      if (delError) throw delError;
+      
+      // Insert new slots
+      const toInsert = slots
+        .filter(url => url.trim() !== '')
+        .map((url, idx) => ({ url, order_index: idx }));
+      
+      if (toInsert.length > 0) {
+        const { error: insError } = await supabase.from('slider_images').insert(toInsert);
+        if (insError) throw insError;
+      }
+      
+      await refresh();
+      alert('স্লাইডার সফলভাবে আপডেট হয়েছে!');
+    } catch (err: any) {
+      alert('ত্রুটি: ' + err.message);
+    } finally {
+      setLoading(false);
     }
-    
-    refresh();
-    setLoading(false);
-    alert('স্লাইডার আপডেট হয়েছে!');
   };
 
   return (
@@ -1012,16 +1085,22 @@ function BottomNav({ activeView, setView }: any) {
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-6 py-3 shadow-[0_-4px_10px_rgba(0,0,0,0.05)]">
+    <nav className="fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 px-6 py-3 shadow-[0_-4px_15px_rgba(0,0,0,0.1)] transition-colors duration-500">
       <div className="max-w-md mx-auto flex items-center justify-between">
         {items.map((item) => (
           <button 
             key={item.id}
             onClick={() => setView(item.id)}
-            className={`flex flex-col items-center gap-1 transition-all ${activeView === item.id ? 'text-blue-600 scale-110' : 'text-slate-400'}`}
+            className={`flex flex-col items-center gap-1 transition-all relative ${activeView === item.id ? 'text-blue-600 scale-110' : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'}`}
           >
             <item.icon size={22} strokeWidth={activeView === item.id ? 2.5 : 2} />
             <span className="text-[10px] font-bold uppercase tracking-wider">{item.label}</span>
+            {activeView === item.id && (
+              <motion.div 
+                layoutId="nav-indicator"
+                className="absolute -top-3 w-8 h-1 bg-blue-600 rounded-full"
+              />
+            )}
           </button>
         ))}
       </div>
