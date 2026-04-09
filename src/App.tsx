@@ -382,6 +382,25 @@ function AuthPage({ mode, setMode }: any) {
 
 function Header({ isDarkMode, setIsDarkMode, notifications, isAdmin, onAdminClick }: any) {
   const [showNotifs, setShowNotifs] = useState(false);
+  const [hasNewNotif, setHasNewNotif] = useState(false);
+
+  useEffect(() => {
+    if (notifications.length > 0) {
+      const lastSeen = localStorage.getItem('last_seen_notif');
+      // If the most recent notification ID is different from the last seen one, show badge
+      if (lastSeen !== notifications[0].id) {
+        setHasNewNotif(true);
+      }
+    }
+  }, [notifications]);
+
+  const toggleNotifs = () => {
+    setShowNotifs(!showNotifs);
+    if (!showNotifs && notifications.length > 0) {
+      localStorage.setItem('last_seen_notif', notifications[0].id);
+      setHasNewNotif(false);
+    }
+  };
 
   return (
     <header className="sticky top-0 z-50 bg-white/90 dark:bg-slate-900/90 backdrop-blur-lg border-b border-slate-200 dark:border-slate-800 px-4 py-3 transition-colors duration-500">
@@ -405,9 +424,14 @@ function Header({ isDarkMode, setIsDarkMode, notifications, isAdmin, onAdminClic
           </button>
           
           <div className="relative">
-            <button onClick={() => setShowNotifs(!showNotifs)} className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors relative">
-              <Bell size={20} />
-              {notifications.length > 0 && <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full border-2 border-white dark:border-slate-900"></span>}
+            <button onClick={toggleNotifs} className="p-2.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all relative">
+              <Bell size={18} />
+              {hasNewNotif && (
+                <>
+                  <span className="absolute top-2 right-2 w-3 h-3 bg-red-500 rounded-full border-2 border-white dark:border-slate-900 animate-ping"></span>
+                  <span className="absolute top-2 right-2 w-3 h-3 bg-red-500 rounded-full border-2 border-white dark:border-slate-900"></span>
+                </>
+              )}
             </button>
             <AnimatePresence>
               {showNotifs && (
@@ -415,21 +439,30 @@ function Header({ isDarkMode, setIsDarkMode, notifications, isAdmin, onAdminClic
                   initial={{ opacity: 0, y: 10, scale: 0.95 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                  className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-800 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 p-4 max-h-80 overflow-y-auto"
+                  className="absolute right-0 mt-2 w-72 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 p-4 z-[60]"
                 >
-                  <h3 className="font-bold mb-3 text-sm">নোটিফিকেশন</h3>
-                  {notifications.length === 0 ? (
-                    <p className="text-xs text-slate-500">কোন নোটিফিকেশন নেই</p>
-                  ) : (
-                    <div className="flex flex-col gap-3">
-                      {notifications.map((n: any) => (
-                        <div key={n.id} className="border-b border-slate-100 dark:border-slate-700 pb-2 last:border-0">
-                          <p className="text-sm font-semibold">{n.title}</p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">{n.message}</p>
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="font-bold text-slate-800 dark:text-white">নোটিফিকেশন</h3>
+                    {hasNewNotif && <span className="text-[10px] bg-red-100 dark:bg-red-900/30 text-red-600 px-2 py-0.5 rounded-full font-bold animate-pulse">New</span>}
+                  </div>
+                  <div className="flex flex-col gap-3 max-h-80 overflow-y-auto pr-1 custom-scrollbar">
+                    {notifications.length === 0 ? (
+                      <div className="text-center py-8">
+                        <Bell size={32} className="mx-auto text-slate-300 mb-2 opacity-20" />
+                        <p className="text-xs text-slate-500">কোন নোটিফিকেশন নেই</p>
+                      </div>
+                    ) : (
+                      notifications.map((n: any) => (
+                        <div key={n.id} className="p-3 bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-slate-100 dark:border-slate-700/50 hover:border-blue-200 dark:hover:border-blue-900/50 transition-colors">
+                          <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{n.title}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">{n.message}</p>
+                          <p className="text-[9px] text-slate-400 mt-2 flex items-center gap-1">
+                            <Clock size={10} /> {new Date(n.created_at).toLocaleString('bn-BD')}
+                          </p>
                         </div>
-                      ))}
-                    </div>
-                  )}
+                      ))
+                    )}
+                  </div>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -717,6 +750,13 @@ function ProfilePage({ profile, onLogout, onUpdate, setView }: any) {
 
     setUploading(true);
     try {
+      // Check if bucket exists by trying to list files (simple way to check access)
+      const { error: bucketCheck } = await supabase.storage.from('avatars').list('', { limit: 1 });
+      
+      if (bucketCheck && bucketCheck.message.includes('not found')) {
+        throw new Error('Supabase-এ "avatars" নামে একটি Storage Bucket তৈরি করা নেই। দয়া করে Supabase ড্যাশবোর্ড থেকে এটি তৈরি করুন।');
+      }
+
       const fileExt = selectedFile.name.split('.').pop();
       const fileName = `${profile.id}-${Math.random()}.${fileExt}`;
       const { error: uploadError } = await supabase.storage
@@ -735,7 +775,7 @@ function ProfilePage({ profile, onLogout, onUpdate, setView }: any) {
       setSelectedFile(null);
       alert('প্রোফাইল ছবি সফলভাবে আপডেট হয়েছে!');
     } catch (err: any) {
-      alert('ইমেজ আপলোড ব্যর্থ হয়েছে: ' + err.message);
+      alert('ত্রুটি: ' + err.message);
     } finally {
       setUploading(false);
     }
@@ -918,24 +958,107 @@ function AdminProg({ refresh }: any) {
   const [time, setTime] = useState('');
   const [contact, setContact] = useState('');
   const [loading, setLoading] = useState(false);
+  const [existingProgs, setExistingProgs] = useState<any[]>([]);
+
+  useEffect(() => {
+    fetchProgs();
+  }, []);
+
+  const fetchProgs = async () => {
+    const { data } = await supabase.from('programs').select('*').order('created_at', { ascending: false });
+    if (data) setExistingProgs(data);
+  };
 
   const handleSubmit = async () => {
+    if (!name || !loc || !date) {
+      alert('সবগুলো তথ্য পূরণ করুন!');
+      return;
+    }
     setLoading(true);
-    await supabase.from('programs').insert({ name, location: loc, date, time, emergency_contact: contact });
-    setName(''); setLoc(''); setDate(''); setTime(''); setContact('');
-    refresh();
-    setLoading(false);
+    try {
+      const { error } = await supabase.from('programs').insert({ 
+        name, 
+        location: loc, 
+        date, 
+        time, 
+        emergency_contact: contact,
+        status: 'pending' // Default status
+      });
+      if (error) throw error;
+      
+      setName(''); setLoc(''); setDate(''); setTime(''); setContact('');
+      await refresh();
+      await fetchProgs();
+      alert('প্রোগ্রাম সফলভাবে যোগ করা হয়েছে!');
+    } catch (err: any) {
+      alert('ত্রুটি: ' + err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateStatus = async (id: string, newStatus: string) => {
+    const { error } = await supabase.from('programs').update({ status: newStatus }).eq('id', id);
+    if (!error) {
+      fetchProgs();
+      refresh();
+    }
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <h3 className="font-bold">নতুন প্রোগ্রাম যোগ করুন</h3>
-      <Input label="পূজার নাম" value={name} onChange={(e: any) => setName(e.target.value)} />
-      <Input label="স্থান" value={loc} onChange={(e: any) => setLoc(e.target.value)} />
-      <Input label="তারিখ" type="date" value={date} onChange={(e: any) => setDate(e.target.value)} />
-      <Input label="সময়" type="time" value={time} onChange={(e: any) => setTime(e.target.value)} />
-      <Input label="ইমারজেন্সি কন্টাক্ট" value={contact} onChange={(e: any) => setContact(e.target.value)} />
-      <Button onClick={handleSubmit} disabled={loading}>সেভ করুন</Button>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-700">
+        <h3 className="font-bold text-blue-600">নতুন প্রোগ্রাম যোগ করুন</h3>
+        <Input label="পূজার নাম" value={name} onChange={(e: any) => setName(e.target.value)} />
+        <Input label="স্থান" value={loc} onChange={(e: any) => setLoc(e.target.value)} />
+        <div className="grid grid-cols-2 gap-3">
+          <Input label="তারিখ" type="date" value={date} onChange={(e: any) => setDate(e.target.value)} />
+          <Input label="সময়" type="time" value={time} onChange={(e: any) => setTime(e.target.value)} />
+        </div>
+        <Input label="ইমারজেন্সি কন্টাক্ট" value={contact} onChange={(e: any) => setContact(e.target.value)} />
+        <Button onClick={handleSubmit} disabled={loading}>সেভ করুন</Button>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <h3 className="font-bold">প্রোগ্রাম লিস্ট ও স্ট্যাটাস আপডেট</h3>
+        {existingProgs.map((p) => (
+          <div key={p.id} className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-slate-100 dark:border-slate-800 shadow-sm">
+            <div className="flex justify-between items-start mb-2">
+              <div>
+                <p className="font-bold text-sm">{p.name}</p>
+                <p className="text-[10px] text-slate-500">{p.date}</p>
+              </div>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                p.status === 'finished' ? 'bg-green-100 text-green-600' :
+                p.status === 'canceled' ? 'bg-red-100 text-red-600' :
+                'bg-yellow-100 text-yellow-600'
+              }`}>
+                {p.status === 'finished' ? 'সম্পন্ন' : p.status === 'canceled' ? 'বাতিল' : 'পেন্ডিং'}
+              </span>
+            </div>
+            <div className="flex gap-2 mt-3">
+              <button 
+                onClick={() => updateStatus(p.id, 'active')}
+                className="flex-1 text-[10px] py-1.5 bg-blue-50 dark:bg-blue-900/20 text-blue-600 rounded-lg font-bold"
+              >
+                অ্যাক্টিভ
+              </button>
+              <button 
+                onClick={() => updateStatus(p.id, 'finished')}
+                className="flex-1 text-[10px] py-1.5 bg-green-50 dark:bg-green-900/20 text-green-600 rounded-lg font-bold"
+              >
+                সম্পন্ন
+              </button>
+              <button 
+                onClick={() => updateStatus(p.id, 'canceled')}
+                className="flex-1 text-[10px] py-1.5 bg-red-50 dark:bg-red-900/20 text-red-600 rounded-lg font-bold"
+              >
+                বাতিল
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
